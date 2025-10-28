@@ -427,4 +427,30 @@ export class PropagationEngine {
     this.bayesianNetwork = new BayesianNetwork();
     this.initializeBayesianNetwork();
   }
+
+  /**
+   * Get current state (alias for compatibility)
+   */
+  getState(): any {
+    return {
+      propagationStates: Array.from(this.propagationStates.entries()).map(([memeId, state]) => ({
+        memeId,
+        infected: Array.from(state.infected),
+        exposed: Array.from(state.exposed),
+        immune: Array.from(state.immune),
+        timeStep: state.timeStep,
+      })),
+      cascades: this.cascades,
+    };
+  }
+
+  /**
+   * Advance propagation by one step
+   */
+  step(): void {
+    // Step all active propagations
+    this.propagationStates.forEach((_, memeId) => {
+      this.propagateStep(memeId);
+    });
+  }
 }

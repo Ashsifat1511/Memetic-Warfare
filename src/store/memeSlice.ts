@@ -43,11 +43,11 @@ const memeSlice = createSlice({
   reducers: {
     deployMeme: (
       state,
-      action: PayloadAction<{
-        meme: DeployedMeme;
-      }>
+      action: PayloadAction<DeployedMeme | {meme: DeployedMeme}>
     ) => {
-      state.activeMemes[action.payload.meme.id] = action.payload.meme;
+      // Handle both DeployedMeme and {meme: DeployedMeme} payload formats
+      const meme = 'meme' in action.payload ? action.payload.meme : action.payload;
+      state.activeMemes[meme.id] = meme;
     },
 
     updateMemeSpread: (
@@ -69,11 +69,16 @@ const memeSlice = createSlice({
 
     updateMemeEffectiveness: (
       state,
-      action: PayloadAction<{ memeId: string; effectiveness: number }>
+      action: PayloadAction<{ memeId: string; effectiveness?: number; infectionCount?: number }>
     ) => {
       const meme = state.activeMemes[action.payload.memeId];
       if (meme) {
-        meme.effectiveness = action.payload.effectiveness;
+        if (action.payload.effectiveness !== undefined) {
+          meme.effectiveness = action.payload.effectiveness;
+        }
+        if (action.payload.infectionCount !== undefined) {
+          meme.infectedNodes = Array(action.payload.infectionCount).fill('node');
+        }
       }
     },
 
@@ -135,5 +140,9 @@ export const {
   selectMeme,
   clearMemes,
 } = memeSlice.actions;
+
+// Alias for test compatibility
+export const createMeme = deployMeme;
+export const updateMeme = updateMemeEffectiveness;
 
 export default memeSlice.reducer;

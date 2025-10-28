@@ -1,65 +1,130 @@
-import Image from "next/image";
+/**
+ * Memetic Warfare - Main Application Page
+ * Orchestrates game flow between menu, gameplay, and victory screens
+ */
+
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState } from '@/store';
+import MainMenu from '@/components/MainMenu';
+import GameplayScreen from '@/components/GameplayScreen';
+import VictoryScreen from '@/components/VictoryScreen';
+import { GameManager } from '@/game/gameManager';
+import { NetworkGenerator } from '@/network/networkGenerator';
+import { setNetwork } from '@/store/networkSlice';
+import { initializeGame } from '@/store/gameSlice';
+import type { Player } from '@/store/gameSlice';
+
+type GameState = 'menu' | 'playing' | 'victory';
 
 export default function Home() {
+  const [gameState, setGameState] = useState<GameState>('menu');
+  const [gameManager, setGameManager] = useState<GameManager | null>(null);
+  const dispatch = useDispatch();
+  const winner = useSelector((state: RootState) => state.game.winner);
+
+  // Watch for victory condition
+  useEffect(() => {
+    if (winner && gameState === 'playing') {
+      setGameState('victory');
+    }
+  }, [winner, gameState]);
+
+  const handleStartGame = (config: {
+    playerCount: number;
+    networkSize: number;
+    networkType: 'scale-free' | 'small-world' | 'random';
+  }) => {
+    // Generate network
+    const graph =
+      config.networkType === 'scale-free'
+        ? NetworkGenerator.generateScaleFreeNetwork(config.networkSize, 3)
+        : config.networkType === 'small-world'
+        ? NetworkGenerator.generateSmallWorldNetwork(config.networkSize, 4, 0.1)
+        : NetworkGenerator.generateRandomNetwork(config.networkSize, 0.05);
+
+    // Convert Map to Array for Redux
+    const nodes = Array.from(graph.nodes.values());
+    const edges = Array.from(graph.edges.values());
+
+    dispatch(
+      setNetwork({
+        nodes,
+        edges,
+        topology: config.networkType,
+      })
+    );
+
+    // Initialize players
+    const players: Player[] = [];
+    const colors = ['#3B82F6', '#EF4444', '#10B981', '#F59E0B']; // Blue, Red, Green, Orange
+
+    for (let i = 0; i < config.playerCount; i++) {
+      players.push({
+        id: `player-${i}`,
+        name: `Player ${i + 1}`,
+        type: 'human',
+        color: colors[i],
+        resources: {
+          influence: 100,
+          credibility: 100,
+          research: 50,
+        },
+        stats: {
+          memesDeployed: 0,
+          nodesControlled: 0,
+          factChecksSuccessful: 0,
+          conversionsAchieved: 0,
+        },
+        isActive: true,
+      });
+    }
+
+    dispatch(
+      initializeGame({
+        players,
+        settings: {
+          difficulty: 'medium',
+          maxTurns: 100,
+          startingResources: 100,
+          networkSize: config.networkSize,
+          networkType: config.networkType,
+        },
+      })
+    );
+
+    // Initialize game manager
+    const manager = new GameManager({
+      playerCount: config.playerCount,
+      networkSize: config.networkSize,
+      networkType: config.networkType,
+      turnLimit: 100,
+      aiDifficulty: 'medium',
+    });
+    setGameManager(manager);
+
+    setGameState('playing');
+  };
+
+  const handleReturnToMenu = () => {
+    setGameState('menu');
+    setGameManager(null);
+  };
+
+  const handlePlayAgain = () => {
+    setGameState('menu');
+    setGameManager(null);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      {gameState === 'menu' && <MainMenu onStartGame={handleStartGame} />}
+      {gameState === 'playing' && <GameplayScreen />}
+      {gameState === 'victory' && (
+        <VictoryScreen onReturnToMenu={handleReturnToMenu} onPlayAgain={handlePlayAgain} />
+      )}
+    </>
   );
 }

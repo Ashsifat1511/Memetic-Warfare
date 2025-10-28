@@ -225,6 +225,10 @@ export class NetworkGenerator {
       credibility: 0.3 + Math.random() * 0.5, // 0.3 - 0.8
       resistance: 0.2 + Math.random() * 0.6, // 0.2 - 0.8
       alignment: Math.random() * 2 - 1, // -1 to 1
+      // SIR model states
+      infected: 0,
+      susceptible: 1,
+      recovered: 0,
     };
 
     return new Node({

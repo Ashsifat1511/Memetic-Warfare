@@ -57,8 +57,29 @@ const networkSlice = createSlice({
       state.topology = action.payload.topology as any;
     },
 
-    updateNode: (state, action: PayloadAction<Node>) => {
-      state.nodes[action.payload.id] = action.payload;
+    updateNode: (
+      state,
+      action: PayloadAction<{ id: string; updates: Partial<Node> }>
+    ) => {
+      const node = state.nodes[action.payload.id];
+      if (node) {
+        Object.assign(node, action.payload.updates);
+      }
+    },
+
+    updateNodeProperties: (
+      state,
+      action: PayloadAction<{ nodeId: string; color?: string; size?: number }>
+    ) => {
+      const node = state.nodes[action.payload.nodeId];
+      if (node) {
+        if (action.payload.color !== undefined) {
+          node.color = action.payload.color;
+        }
+        if (action.payload.size !== undefined) {
+          node.size = action.payload.size;
+        }
+      }
     },
 
     updateNodeBelief: (
@@ -117,6 +138,7 @@ const networkSlice = createSlice({
 export const {
   setNetwork,
   updateNode,
+  updateNodeProperties,
   updateNodeBelief,
   updateEdge,
   strengthenConnection,

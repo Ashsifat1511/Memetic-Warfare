@@ -352,4 +352,23 @@ export class MemeEvolution {
   setNetworkState(networkState: any): void {
     this.networkState = networkState;
   }
+
+  /**
+   * Get current population
+   */
+  getPopulation(): Chromosome[] {
+    return this.geneticAlgorithm.getPopulation();
+  }
+
+  /**
+   * Get evolution statistics
+   */
+  getStatistics() {
+    return {
+      currentGeneration: this.geneticAlgorithm.getCurrentGeneration(),
+      populationSize: this.geneticAlgorithm.getPopulation().length,
+      bestFitness: this.geneticAlgorithm.getBestChromosome()?.fitness || 0,
+      generationHistory: this.generationHistory,
+    };
+  }
 }

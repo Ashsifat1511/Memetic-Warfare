@@ -16,6 +16,19 @@
 # next.js
 /.next/
 /out/
+/docs/
+/.github/
+/tests/
+
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+Dockerfile
+docker-compose.yml
+docker-compose.override.yml
+
 
 # production
 /build

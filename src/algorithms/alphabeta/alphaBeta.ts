@@ -19,6 +19,10 @@ export interface GameAction {
   parameters?: Record<string, any>;
 }
 
+// Export aliases for worker compatibility
+export type Action = GameAction;
+export type ABGameState = GameState;
+
 export interface EvaluationMetrics {
   influenceScore: number; // Total influence points
   nodeControl: number; // Percentage of nodes controlled
@@ -426,3 +430,6 @@ export class AlphaBetaPruning {
     this.maxDepth = depth;
   }
 }
+
+// Export alias for worker compatibility
+export class AlphaBetaSearch extends AlphaBetaPruning {}

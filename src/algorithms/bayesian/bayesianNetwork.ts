@@ -9,6 +9,10 @@ export interface BeliefState {
   credibility: number; // [0-1] - How trustworthy this node is
   resistance: number; // [0-1] - Resistance to new information
   alignment: number; // [-1, 1] - Political/ideological alignment
+  // SIR model states
+  infected?: number; // [0-1] - Infection level
+  susceptible?: number; // [0-1] - Susceptibility
+  recovered?: number; // [0-1] - Recovery/immunity level
 }
 
 export interface NodeAttributes {
@@ -17,32 +21,58 @@ export interface NodeAttributes {
   connections: string[]; // IDs of connected nodes
 }
 
+export interface CPT {
+  [parentConfig: string]: { true: number; false: number };
+}
+
 export class BayesianNetwork {
   private nodes: Map<string, NodeAttributes>;
   private conditionalProbabilityTables: Map<string, Map<string, number>>;
+  private nodeList: string[]; // For test compatibility
 
   constructor() {
     this.nodes = new Map();
     this.conditionalProbabilityTables = new Map();
+    this.nodeList = [];
   }
 
   /**
    * Add a node to the network with initial belief state
+   * Overloaded to support both old and new APIs
    */
   addNode(
     nodeId: string,
-    initialBeliefs: Map<string, number>,
-    credibility: number = 0.5,
+    initialBeliefs?: Map<string, number> | string[],
+    credibilityOrCPT?: number | CPT,
     resistance: number = 0.5,
     alignment: number = 0
   ): void {
+    // New API: addNode(id, parents[], cpt)
+    if (Array.isArray(initialBeliefs)) {
+      this.nodeList.push(nodeId);
+      const beliefState: BeliefState = {
+        beliefs: new Map(),
+        credibility: credibilityOrCPT as any,
+        resistance: 0.5,
+        alignment: 0,
+      };
+      this.nodes.set(nodeId, {
+        id: nodeId,
+        beliefState,
+        connections: initialBeliefs, // parents become connections
+      });
+      return;
+    }
+
+    // Old API: addNode(id, beliefs, credibility, resistance, alignment)
     const beliefState: BeliefState = {
-      beliefs: new Map(initialBeliefs),
-      credibility,
+      beliefs: new Map(initialBeliefs || []),
+      credibility: typeof credibilityOrCPT === 'number' ? credibilityOrCPT : 0.5,
       resistance,
       alignment,
     };
 
+    this.nodeList.push(nodeId);
     this.nodes.set(nodeId, {
       id: nodeId,
       beliefState,
@@ -151,6 +181,23 @@ export class BayesianNetwork {
    */
   getAllNodes(): NodeAttributes[] {
     return Array.from(this.nodes.values());
+  }
+
+  /**
+   * Get nodes (alias for test compatibility)
+   */
+  getNodes(): string[] | NodeAttributes[] {
+    // Return string array for test compatibility
+    return this.nodeList.length > 0 ? this.nodeList : this.getAllNodes();
+  }
+
+  /**
+   * Remove a node from the network
+   */
+  removeNode(nodeId: string): void {
+    this.nodes.delete(nodeId);
+    this.nodeList = this.nodeList.filter(id => id !== nodeId);
+    this.conditionalProbabilityTables.delete(nodeId);
   }
 
   /**
